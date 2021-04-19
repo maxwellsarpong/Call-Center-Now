@@ -1,0 +1,37 @@
+{
+    "sqltools.connections": [
+        {
+            "askForPassword": true,
+            "database": "school",
+            "dialect": "MariaDB",
+            "name": "TCP/IP",
+            "port": 3306,
+            "server": "localhost",
+            "username": "root",
+            "driver": "MariaDB"
+        },
+        {
+            "askForPassword": true,
+            "database": "School",
+            "dialect": "MariaDB",
+            "name": "127.0.0.1",
+            "port": 3306,
+            "server": "localhost",
+            "username": "root",
+            "driver": "MariaDB"
+        },
+        {
+            "mysqlOptions": {
+                "authProtocol": "default"
+            },
+            "previewLimit": 50,
+            "server": "167.99.177.49",
+            "port": 3306,
+            "driver": "MySQL",
+            "database": "zibonele_fp",
+            "username": "ziboadmin",
+            "password": "funeral-+2021",
+            "name": "CALL CENTER NOW"
+        }
+    ]
+}
