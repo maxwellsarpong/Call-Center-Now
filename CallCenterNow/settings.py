@@ -32,6 +32,10 @@ ALLOWED_HOSTS = []
 
 INSTALLED_APPS = [
     'ccn',
+    'user_visit',
+    'speedinfo',
+    'simple_history',
+    'speedinfo.storage.database',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -49,6 +53,9 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'user_visit.middleware.UserVisitMiddleware',
+    "speedinfo.middleware.ProfilerMiddleware",
+    "simple_history.middleware.HistoryRequestMiddleware",
 ]
 
 ROOT_URLCONF = 'CallCenterNow.urls'
@@ -75,15 +82,6 @@ WSGI_APPLICATION = 'CallCenterNow.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/3.0/ref/settings/#databases
 
-'''
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.path.join(BASE_DIR, 'db.sqlite3'),
-    }
-}
-'''
-
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
@@ -94,6 +92,23 @@ DATABASES = {
         'PORT':'3306',
     }
 }
+
+
+# speedinfo storage
+SPEEDINFO_STORAGE = "speedinfo.storage.database.storage.DatabaseStorage"
+
+# autofield class
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# speedinfo caches
+CACHES = {
+    "default": {
+        "BACKEND": "speedinfo.backends.proxy_cache",
+        "CACHE_BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": "/var/tmp/django_cache",
+    }
+}
+
 
 
 # Password validation
@@ -113,6 +128,7 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
+
 
 
 # Internationalization

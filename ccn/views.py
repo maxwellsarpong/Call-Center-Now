@@ -1,5 +1,5 @@
 from django.shortcuts import render, redirect
-from .models import Products,Users,ComplainsSuggestions,Claim,Payments,Agents,AuthUser,OnlineLogins,Otp
+from .models import Products,Users,ComplainsSuggestions,Claim,Depends,Payments,Agents,AuthUser,OnlineLogins,Otp,Customers,SpeedinfoStorageDatabase,UserVisitUservisit
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.contrib.auth.models import auth
 from django.contrib import messages
@@ -9,6 +9,9 @@ import base64
 import datetime
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
+from simple_search import search_filter
+
+
 
 
 
@@ -20,50 +23,65 @@ def index(request):
     return render(request, 'ccn/index.html')
 
 # verification form view of call center now
-@login_required
+#@login_required
 def verify_form(request):
     return render(request, 'ccn/verify.html')
 
 # dashboard view of the crm software
-@login_required
+#@login_required
 def home(request):
-    return render(request, 'ccn/home.html')
+    #session count
+    val = []
+    aa = UserVisitUservisit.objects.values('session_key')[0]
+    for k, v in aa.items():
+        if v not in val:
+            val.append(v)
+    es = len(val)
+    
+
+    #getting user page views count
+    page= []
+    i = SpeedinfoStorageDatabase.objects.values('view_name')[0]
+    print(i)
+    for k, v in i.items():
+        if v not in val:
+            page.append(v)
+    print(i)
+    #cou = instance['view_name']
+    desc = len(page)
+
+
+    #getting total time data
+    time = []
+    t = SpeedinfoStorageDatabase.objects.values('total_time')[0] 
+    print(t)
+
+    #getting users count
+    u = Customers.objects.all()
+    num = len(u)
+    rate = num/100
+
+    #getting name of the day
+    dt = datetime.datetime.now()
+    d = dt.strftime("%A")
+    context = {"dt":dt, "d":d, "num":num, "rate":rate, "desc":desc, "es":es}
+    return render(request, 'ccn/home.html', context)
 
 
 # package view of the crm software
 @login_required
 def package(request):
     C = Products.objects.all()
-    data = Products.objects.all()
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(data, 10)
-    try:
-        users = paginator.page(page)
-    except PageNotAnInteger:
-        users = paginator.page(1)
-    except EmptyPage:
-        users = paginator.page(paginator.num_pages)
-    context = {'C':C, 'users':users}
+    context = {'C':C}
     return render(request, 'ccn/package.html', context)
 
 
 # customers view of the crm software
 @login_required
 def customers(request):
-    customers = Users.objects.all()
-    data = Users.objects.all()
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(data, 10)
-    try:
-        users = paginator.page(page)
-    except PageNotAnInteger:
-        users = paginator.page(1)
-    except EmptyPage:
-        users = paginator.page(paginator.num_pages)
+    customers = Customers.objects.all()
     
-    context = {'customers':customers, 'users':users}
+    context = {'customers':customers}
     return render(request, 'ccn/customers.html', context)
 
 
@@ -91,18 +109,8 @@ def suggest(request):
 @login_required
 def payment(request):
     payment = Payments.objects.all()
-    data = Payments.objects.all()
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(data, 10)
-    try:
-        users = paginator.page(page)
-    except PageNotAnInteger:
-        users = paginator.page(1)
-    except EmptyPage:
-        users = paginator.page(paginator.num_pages)
     
-    context = {'payment':payment, 'users':users}
+    context = {'payment':payment}
     return render(request, 'ccn/payment.html', context)
 
 
@@ -118,16 +126,7 @@ def login(request):
         user = auth.authenticate(username=username, password=password)
         phone = OnlineLogins.objects.filter(mobile_no = mobile_no).exists()
         # end of the authentication
-        current_user = 0
-        n = 0
-        n += random. randint(0,22)
-        # getting the current user id
-        if request.user.is_authenticated:
-            current_user += n
-        # end of getting the current user
-
-        
-
+       
         if user and phone:
 
             # start of the otp code generation
@@ -142,7 +141,7 @@ def login(request):
             #end of datetime
 
             # saving the OTP code into the database
-            myOTP = Otp(code=generatedOTP, user_id=current_user, verified = 1, created_at = dt)
+            myOTP = Otp(code=generatedOTP, user_id=request.user.id, verified = 1, created_at = dt)
             myOTP.save()
             # end of OTP saving
 
@@ -209,7 +208,7 @@ def SMS(request):
         verification = Otp.objects.filter(code = code).exists()
         
         if verification:
-            return redirect('home')
+            return redirect('customers')
         else:
             messages.info(request, 'Invalid OTP code')
             return redirect('verify_form')
@@ -223,6 +222,184 @@ def SMS(request):
 def Quit(request):
     auth.logout(request)
     return redirect('/')
+
+
+
+# customer verification logic
+def Identity(request):
+    if request.method == 'POST':
+        id_no = request.POST['id_no']
+        phone = request.POST['phone']
+        pol_no = request.POST['pol_no']
+        #last = request.POST['last']
+
+
+        c = Customers.objects.filter(idno=id_no, mobile=phone, cusno=pol_no).exists()
+
+        if c:
+            p = Customers.objects.filter(cusno= f'{pol_no}')
+            messages.success(request, "Success. Exist in the database")
+            return render(request,'ccn/customers.html', {"p":p})
+        else:
+            messages.warning(request, "Failed. Does not exist")
+            return redirect('customers')
+
+
+
+# payment verification form
+@login_required
+def Receipt(request):
+    if request.method == 'POST':
+        receiptno = request.POST['receiptno']
+
+        value = Payments.objects.filter(receiptno = receiptno).exists()
+
+        if value:
+            p = Payments.objects.filter(receiptno= f'{receiptno}')
+            messages.success(request, "success. Receipt verified")
+            return render(request, 'ccn/payment.html', {"p":p})
+        else:
+            messages.warning(request, "Failed. Receipt does not exist")
+            return render(request, 'ccn/payment.html')
+
+
+
+
+
+# method for logging the complains and suggestions
+@login_required
+def measure(request):
+    if request.method == 'POST':
+        #comsus_id = request.POST['comsus_id']
+        #created_on = request.POST['created_on']
+        category = request.POST['category']
+        comp_class = request.POST['comp_class']
+        complain = request.POST['complain']
+        related_to = request.POST['related_to']
+        narration = request.POST['narration']
+        #record = request.POST['record']
+
+        created_on = datetime.datetime.now()
+        #current_user = request.user
+
+        Check = ComplainsSuggestions.objects.filter(category=category, compclass=comp_class, complainant=complain, relatedto=related_to, narration=narration, recordby=request.user.id).exists()
+
+        if Check:
+            messages.warning(request, "failed. complain or suggestion already exist")
+            return redirect('suggest')
+
+        else:
+            c = ComplainsSuggestions(created_on = created_on, category=category, compclass=comp_class, complainant=complain, relatedto=related_to, narration=narration, recordby=request.user.id)
+            c.save()
+            messages.success(request, "Success. complain or suggestion added")
+            return redirect('suggest')
+
+
+# dependents view of the page
+@login_required
+def dependent(request):
+    d = Depends.objects.all()
+    context = {"d":d}
+    return render(request, "ccn/dependent.html", context)
+
+
+
+# reports views of the system
+@login_required
+def report(request):
+    #u = UserVisitUservisit.objects.all()
+    s = SpeedinfoStorageDatabase.objects.all()
+    context = {"s":s}
+    return render(request, "ccn/reports.html", context)
+
+
+
+# products search button
+def search(request):
+    if request.method =='POST':
+        value = request.POST['search']
+        fields = ['stockcode','startage','endage','description','spouses','category','reinsurecode','price']
+        word = Products.objects.filter(search_filter(fields, value.strip()))
+
+        if word:
+            return render(request, "ccn/package.html", {"word":word})
+        else:
+            messages.warning(request, "record does not exist")
+            return redirect('package')
+
+
+
+# payment search button
+def cash(request):
+    if request.method =='POST':
+        value = request.POST['search']
+        fields = ['receiptno','polno','entry','description','amount','narration','agent_no','user_id']
+        p = Payments.objects.filter(search_filter(fields, value.strip()))
+
+        if p:
+            return render(request, "ccn/payment.html", {"p":p})
+        else:
+            messages.warning(request, "record does not exist")
+            return render(request, 'ccn/payment.html')
+
+
+# customers search button
+def person(request):
+    if request.method =='POST':
+        value = request.POST['search']
+        fields = ['cusno','othername','surname','gender','idtype','idno','birthdate','agejoined','mobile','telwork','email','address','status']
+        p = Customers.objects.filter(search_filter(fields, value.strip()))
+
+        if p:
+            return render(request, "ccn/customers.html", {"p":p})
+        else:
+            messages.warning(request, "record does not exist")
+            return render(request, 'ccn/customers.html')
+
+
+
+# dependents search button
+def beneficiary(request):
+    if request.method =='POST':
+        value = request.POST['search']
+        fields = ['polno','fullname','idno','birthdate','relationship','idno','birthdate','age','relationship','entry']
+        ben = Depends.objects.filter(search_filter(fields, value.strip()))
+
+        if ben:
+            return render(request, "ccn/dependent.html", {"ben":ben})
+        else:
+            messages.warning(request, "record does not exist")
+            return render(request, 'ccn/dependent.html')
+
+
+
+# complain or suggestion search button
+def gather(request):
+    if request.method =='POST':
+        value = request.POST['search']
+        fields = ['created_on','category','compclass','complainant','relatedto','narration','recordby']
+        d = ComplainsSuggestions.objects.filter(search_filter(fields, value.strip()))
+
+        if d:
+            return render(request, "ccn/comsugg.html", {"d":d})
+        else:
+            messages.warning(request, "record does not exist")
+            return render(request, 'ccn/comsugg.html')
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 #method for generating the random otp
 '''

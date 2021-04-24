@@ -203,7 +203,7 @@ class Claim(models.Model):
 
 
 class ComplainsSuggestions(models.Model):
-    comsus_id = models.IntegerField(primary_key=True)
+    comsus_id = models.AutoField(primary_key=True)
     created_on = models.DateTimeField()
     category = models.CharField(max_length=10, blank=True, null=True)
     compclass = models.CharField(db_column='CompClass', max_length=15, blank=True, null=True)  # Field name made lowercase.
@@ -215,6 +215,7 @@ class ComplainsSuggestions(models.Model):
     class Meta:
         managed = False
         db_table = 'complains_suggestions'
+
 
 class ConfigSms(models.Model):
     item_id = models.IntegerField(primary_key=True)
@@ -567,6 +568,24 @@ class Services(models.Model):
         db_table = 'services'
 
 
+
+class SpeedinfoStorageDatabase(models.Model):
+    view_name = models.CharField(max_length=255)
+    method = models.CharField(max_length=8)
+    anon_calls = models.PositiveIntegerField()
+    cache_hits = models.PositiveIntegerField()
+    sql_total_time = models.FloatField()
+    sql_total_count = models.PositiveIntegerField()
+    total_calls = models.PositiveIntegerField()
+    total_time = models.FloatField()
+
+    class Meta:
+        managed = False
+        db_table = 'speedinfo_storage_database'
+        unique_together = (('view_name', 'method'),)
+
+
+
 class Subscriptions(models.Model):
     policy_no = models.IntegerField(db_column='POLICY_NO', primary_key=True)  # Field name made lowercase.
     other_no = models.CharField(db_column='OTHER_NO', max_length=15)  # Field name made lowercase.
@@ -626,3 +645,19 @@ class Users(models.Model):
     class Meta:
         managed = False
         db_table = 'users'
+
+
+
+class UserVisitUservisit(models.Model):
+    timestamp = models.DateTimeField()
+    session_key = models.CharField(max_length=40)
+    remote_addr = models.CharField(max_length=100)
+    ua_string = models.TextField()
+    uuid = models.CharField(unique=True, max_length=32)
+    hash = models.CharField(unique=True, max_length=32)
+    user = models.ForeignKey('AuthUser', models.DO_NOTHING)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = 'user_visit_uservisit'
