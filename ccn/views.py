@@ -157,7 +157,7 @@ def login(request):
             base64Credentials = base64CredentialBytess.decode('ascii')
 
             try:    
-                sendResponse = requests.get("https://rest.smsportal.com/authentication", headers={'Authorization': f'Basic {base64Credentials}'})
+                sendResponse = requests.get(timeout=10, "https://rest.smsportal.com/authentication", headers={'Authorization': f'Basic {base64Credentials}'})
 
                 if sendResponse.status_code == 200:
                     jsonResponse = sendResponse.json()
@@ -178,7 +178,7 @@ def login(request):
 
                 try:
                     
-                    sendResponse = requests.post("https://rest.smsportal.com/bulkmessages",
+                    sendResponse = requests.post(timeout=10, "https://rest.smsportal.com/bulkmessages",
                     headers={'Authorization': f'Bearer {authToken}'},
                     json=sendRequest)
                     
@@ -427,7 +427,7 @@ def send_sms():
     base64Credentials = base64CredentialBytess.decode('ascii')
 
     try:    
-        sendResponse = requests.get("https://rest.smsportal.com/authentication", headers={'Authorization': f'Basic {base64Credentials}'})
+        sendResponse = requests.get(timeout=10, "https://rest.smsportal.com/authentication", headers={'Authorization': f'Basic {base64Credentials}'})
 
         if sendResponse.status_code == 200:
             jsonResponse = sendResponse.json()
@@ -448,7 +448,7 @@ def send_sms():
 
         try:
             
-            sendResponse = requests.post("https://rest.smsportal.com/bulkmessages",
+            sendResponse = requests.post(timeout=10, "https://rest.smsportal.com/bulkmessages",
             headers={'Authorization': f'Bearer {authToken}'},
             json=sendRequest)
              
